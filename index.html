@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FindClient</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0b1016;
+      --card: #131b24;
+      --card-border: rgba(56, 189, 248, 0.16);
+      --input-bg: #0c1219;
+      --text: #eef4fb;
+      --muted: #8b9bb0;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.12);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: 14px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .wrap {
+      max-width: 440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 12px 13px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .pill.on { background: var(--green-soft); color: var(--green); }
+    .pill.paused { background: var(--amber-soft); color: var(--amber); }
+
+    .label {
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    button {
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    button:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: #dff4ff;
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      border-color: rgba(248, 113, 113, 0.3);
+      color: #fecaca;
+    }
+
+    .score-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+
+    .score-btn {
+      padding: 9px 0;
+      text-align: center;
+      font-size: 13.5px;
+    }
+    .score-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #06131f;
+      font-weight: 700;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    input {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 10px;
+      padding: 10px 11px;
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+    }
+    input:focus {
+      border-color: var(--accent);
+    }
+    input::placeholder { color: #5b6b80; }
+
+    .toast {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 16px;
+      padding-top: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Status & Pause -->
+    <div class="card header">
+      <div class="brand">
+        <div class="title">FindClient</div>
+        <span id="statusPill" class="pill on">🟢 Активен</span>
+      </div>
+      <button id="toggleBtn" class="btn-primary">⏸ Пауза</button>
+    </div>
+
+    <!-- Min AI Score -->
+    <div class="card">
+      <div class="label">Порог оценки ИИ</div>
+      <div class="score-row" id="scoreRow">
+        <button class="score-btn" data-score="5">5</button>
+        <button class="score-btn" data-score="6">6</button>
+        <button class="score-btn" data-score="7">7</button>
+        <button class="score-btn" data-score="8">8</button>
+        <button class="score-btn" data-score="9">9</button>
+        <button class="score-btn" data-score="10">10</button>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="card">
+      <div class="label">Быстрые команды</div>
+      <div class="grid-2">
+        <button data-cmd="/stats">📊 Статистика</button>
+        <button id="chatsBtn" data-cmd="/chats">📡 Каналы</button>
+        <button id="videosBtn" data-cmd="/videos">🎞 Видео</button>
+        <button data-cmd="/status">ℹ️ Статус</button>
+      </div>
+    </div>
+
+    <!-- Channels -->
+    <div class="card">
+      <div class="label">Источники Telegram</div>
+      <div class="stack">
+        <input id="chatInput" type="text" placeholder="@channel или номер из списка" autocomplete="off" />
+        <div class="grid-2">
+          <button id="addChatBtn" class="btn-primary">+ Добавить</button>
+          <button id="delChatBtn" class="btn-danger">− Убрать</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Unlisted YouTube Video -->
+    <div class="card">
+      <div class="label">Видео для откликов Upwork</div>
+      <div class="stack">
+        <input id="videoUrl" type="url" placeholder="Ссылка на YouTube (watch / shorts / youtu.be)" autocomplete="off" />
+        <input id="videoDesc" type="text" placeholder="Ниша / тема (например: Reels моушн или подкаст)" autocomplete="off" />
+        <button id="addVideoBtn" class="btn-primary">+ Добавить видео</button>
+      </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    function decodeStateFromHash() {
+      const m = (window.location.hash || "").match(/s=([A-Za-z0-9\-_]+)/);
+      if (!m) return {};
+      try {
+        let b64 = m[1].replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return JSON.parse(new TextDecoder().decode(bytes));
+      } catch (_e) {
+        return {};
+      }
+    }
+
+    const state = decodeStateFromHash();
+    const isPaused = Boolean(state.p);
+    const minScore = Number(state.m || 6);
+
+    const statusPill = document.getElementById("statusPill");
+    const toggleBtn = document.getElementById("toggleBtn");
+    const chatsBtn = document.getElementById("chatsBtn");
+    const videosBtn = document.getElementById("videosBtn");
+    const toast = document.getElementById("toast");
+
+    if (isPaused) {
+      statusPill.textContent = "⏸ На паузе";
+      statusPill.className = "pill paused";
+      toggleBtn.textContent = "▶️ Запустить";
+    } else {
+      statusPill.textContent = "🟢 Активен";
+      statusPill.className = "pill on";
+      toggleBtn.textContent = "⏸ Пауза";
+    }
+
+    if (typeof state.sc === "number") chatsBtn.textContent = `📡 Каналы (${state.sc})`;
+    if (typeof state.vc === "number") videosBtn.textContent = `🎞 Видео (${state.vc})`;
+
+    for (const btn of document.querySelectorAll(".score-btn")) {
+      if (Number(btn.dataset.score) === minScore) {
+        btn.classList.add("active");
+      }
+      btn.addEventListener("click", () => sendCommand(`/min ${btn.dataset.score}`));
+    }
+
+    function sendCommand(cmd) {
+      const clean = (cmd || "").trim();
+      if (!clean) return;
+      if (tg && tg.HapticFeedback) {
+        tg.HapticFeedback.impactOccurred("light");
+      }
+      if (tg && typeof tg.sendData === "function" && tg.initData) {
+        tg.sendData(JSON.stringify({ cmd: clean }));
+      } else {
+        toast.textContent = `Предпросмотр вне Telegram • команда: ${clean}`;
+      }
+    }
+
+    toggleBtn.addEventListener("click", () => sendCommand(isPaused ? "/resume" : "/pause"));
+
+    for (const btn of document.querySelectorAll("[data-cmd]")) {
+      btn.addEventListener("click", () => sendCommand(btn.dataset.cmd));
+    }
+
+    const chatInput = document.getElementById("chatInput");
+    document.getElementById("addChatBtn").addEventListener("click", () => {
+      const v = chatInput.value.trim();
+      if (!v) { toast.textContent = "Укажи @channel"; return; }
+      sendCommand(`/add ${v}`);
+    });
+    document.getElementById("delChatBtn").addEventListener("click", () => {
+      const v = chatInput.value.trim();
+      if (!v) { toast.textContent = "Укажи номер или @channel"; return; }
+      sendCommand(`/del ${v}`);
+    });
+
+    const videoUrl = document.getElementById("videoUrl");
+    const videoDesc = document.getElementById("videoDesc");
+    document.getElementById("addVideoBtn").addEventListener("click", () => {
+      const url = videoUrl.value.trim();
+      const desc = videoDesc.value.trim();
+      if (!url || !desc) { toast.textContent = "Заполни ссылку на YouTube и нишу"; return; }
+      sendCommand(`/addvideo ${url} ${desc}`);
+    });
+  </script>
+</body>
+</html>
