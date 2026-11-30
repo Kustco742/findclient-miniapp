@@ -281,17 +281,69 @@
       btn.addEventListener("click", () => sendCommand(`/min ${btn.dataset.score}`));
     }
 
-    function sendCommand(cmd) {
+    function mapCommandToStartPayload(clean) {
+      if (clean === "/pause") return "pause";
+      if (clean === "/resume") return "resume";
+      if (clean === "/stats") return "stats";
+      if (clean === "/chats") return "chats";
+      if (clean === "/videos") return "videos";
+      if (clean === "/status") return "status";
+      if (clean.startsWith("/min ")) {
+        const n = clean.slice(5).trim();
+        if (/^\d+$/.test(n)) return `min_${n}`;
+      }
+      if (clean.startsWith("/add ")) {
+        const val = clean
+          .slice(5)
+          .trim()
+          .replace(/^https?:\/\/t\.me\//i, "")
+          .replace(/^@/, "");
+        if (/^[A-Za-z0-9_]{3,50}$/.test(val)) return `add_${val}`;
+      }
+      if (clean.startsWith("/del ")) {
+        const val = clean
+          .slice(5)
+          .trim()
+          .replace(/^https?:\/\/t\.me\//i, "")
+          .replace(/^@/, "");
+        if (/^[A-Za-z0-9_]{1,50}$/.test(val)) return `del_${val}`;
+      }
+      return null;
+    }
+
+    async function sendCommand(cmd) {
       const clean = (cmd || "").trim();
       if (!clean) return;
       if (tg && tg.HapticFeedback) {
         tg.HapticFeedback.impactOccurred("light");
       }
-      if (tg && typeof tg.sendData === "function" && tg.initData) {
-        tg.sendData(JSON.stringify({ cmd: clean }));
-      } else {
-        toast.textContent = `Предпросмотр вне Telegram • команда: ${clean}`;
+
+      const payload = mapCommandToStartPayload(clean);
+      if (payload && tg && typeof tg.openTelegramLink === "function") {
+        tg.openTelegramLink(`https://t.me/stepan_jobs_hunter_bot?start=${payload}`);
+        if (typeof tg.close === "function") tg.close();
+        return;
       }
+
+      if (tg && typeof tg.sendData === "function" && tg.initData) {
+        try {
+          tg.sendData(JSON.stringify({ cmd: clean }));
+          return;
+        } catch (_e) {
+          // Menu button contexts disallow sendData; copy fallback below
+        }
+      }
+
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        try {
+          await navigator.clipboard.writeText(clean);
+          toast.textContent = "✅ Команда скопирована — вставь и отправь в чат бота";
+          return;
+        } catch (_e) {
+          // ignore
+        }
+      }
+      toast.textContent = `Отправь в чат: ${clean}`;
     }
 
     toggleBtn.addEventListener("click", () => sendCommand(isPaused ? "/resume" : "/pause"));
